@@ -1,0 +1,32 @@
+{
+  "id": "abyssal-glow",
+  "name": "深海微光",
+  "name_en": "Abyssal Biolume",
+  "description": "深海里的发光水母、摇曳光束与上升气泡。",
+  "description_en": "Bioluminescent jellyfish, swaying light rays and rising bubbles.",
+  "scene": "biolume",
+  "density": 0.8,
+  "speed": 0.9,
+  "light": {
+    "background": "#EAF7F7",
+    "surface": "#F8FDFD",
+    "foreground": "#15323A",
+    "muted": "#D8EEF0",
+    "accent": "#0E6570",
+    "accent_fill": "#0E7480",
+    "danger": "#B83E4C",
+    "warning": "#8A6412",
+    "success": "#1C7B5B"
+  },
+  "dark": {
+    "background": "#061A22",
+    "surface": "#0A2630",
+    "foreground": "#E6F7F7",
+    "muted": "#0F323E",
+    "accent": "#62E6DD",
+    "accent_fill": "#126A76",
+    "danger": "#F08A98",
+    "warning": "#FFD166",
+    "success": "#5DE2A0"
+  }
+}

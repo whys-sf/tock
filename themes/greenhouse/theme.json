@@ -1,0 +1,32 @@
+{
+  "id": "greenhouse",
+  "name": "晴日温室",
+  "name_en": "Sunny Greenhouse",
+  "description": "白天的流云与玻璃温室，夜晚的萤火与星光。",
+  "description_en": "Drifting clouds and a glasshouse by day, fireflies and stars by night.",
+  "scene": "greenhouse",
+  "density": 0.8,
+  "speed": 0.7,
+  "light": {
+    "background": "#EEF5E6",
+    "surface": "#FBFDF6",
+    "foreground": "#233025",
+    "muted": "#DFECCE",
+    "accent": "#2F6B3E",
+    "accent_fill": "#2F6B3E",
+    "danger": "#B84444",
+    "warning": "#8B6A12",
+    "success": "#2F7A4E"
+  },
+  "dark": {
+    "background": "#0F1A15",
+    "surface": "#16241C",
+    "foreground": "#EEF6E8",
+    "muted": "#1E3328",
+    "accent": "#8FD98A",
+    "accent_fill": "#2F7A4E",
+    "danger": "#E88A8A",
+    "warning": "#E5C76B",
+    "success": "#8FD98A"
+  }
+}

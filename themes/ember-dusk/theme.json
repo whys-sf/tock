@@ -1,0 +1,32 @@
+{
+  "id": "ember-dusk",
+  "name": "落日余烬",
+  "name_en": "Ember Dusk",
+  "description": "余晖、远山与缓缓上升的火星余烬。",
+  "description_en": "Afterglow, distant hills and rising embers.",
+  "scene": "embers",
+  "density": 0.9,
+  "speed": 0.9,
+  "light": {
+    "background": "#FBF0E7",
+    "surface": "#FFF9F4",
+    "foreground": "#321F1A",
+    "muted": "#F3DFD0",
+    "accent": "#A8441F",
+    "accent_fill": "#A8441F",
+    "danger": "#B63A47",
+    "warning": "#8A6114",
+    "success": "#2E7B5A"
+  },
+  "dark": {
+    "background": "#1A1114",
+    "surface": "#24171B",
+    "foreground": "#F7EAE3",
+    "muted": "#301F24",
+    "accent": "#FF9E6D",
+    "accent_fill": "#B34A2B",
+    "danger": "#F06A78",
+    "warning": "#F2C14E",
+    "success": "#7CCB9B"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "kyoto-rain",
+  "name": "京都夜雨",
+  "name_en": "Kyoto Midnight Rain",
+  "description": "雨夜神社、暖琥珀灯笼与飘落的樱花。",
+  "description_en": "Rainy midnight shrines, warm amber lanterns and drifting sakura.",
+  "scene": "rain_lantern",
+  "density": 0.9,
+  "speed": 1.0,
+  "light": {
+    "background": "#F7EFE6",
+    "surface": "#FFFBF5",
+    "foreground": "#2B2430",
+    "muted": "#EFE3D6",
+    "accent": "#8F431B",
+    "accent_fill": "#A34B1F",
+    "danger": "#B73E4A",
+    "warning": "#8A6114",
+    "success": "#2F7D5B"
+  },
+  "dark": {
+    "background": "#0C1420",
+    "surface": "#121C2C",
+    "foreground": "#F4EEE4",
+    "muted": "#1B2638",
+    "accent": "#F0B45F",
+    "accent_fill": "#9A5423",
+    "danger": "#F08A94",
+    "warning": "#E5C07B",
+    "success": "#7DCB9C"
+  }
+}

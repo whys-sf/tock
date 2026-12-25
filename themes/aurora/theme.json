@@ -1,0 +1,32 @@
+{
+  "id": "aurora",
+  "name": "极光雪原",
+  "name_en": "Aurora Snow",
+  "description": "夜空里的极光波浪与缓缓飘落的雪。",
+  "description_en": "Polar light waves above snowy hills with drifting snow.",
+  "scene": "aurora",
+  "density": 0.9,
+  "speed": 0.8,
+  "light": {
+    "background": "#EEF2FA",
+    "surface": "#F9FBFF",
+    "foreground": "#1D2740",
+    "muted": "#DCE4F5",
+    "accent": "#2A6A8F",
+    "accent_fill": "#2A6A8F",
+    "danger": "#B63C5A",
+    "warning": "#8A6A12",
+    "success": "#2F7C6D"
+  },
+  "dark": {
+    "background": "#0B1020",
+    "surface": "#121930",
+    "foreground": "#ECF1FF",
+    "muted": "#1A2442",
+    "accent": "#7EE0C3",
+    "accent_fill": "#1F7F86",
+    "danger": "#F286A0",
+    "warning": "#F2D27A",
+    "success": "#7EE0C3"
+  }
+}

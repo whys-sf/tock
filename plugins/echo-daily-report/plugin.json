@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "echo-daily-report",
+  "name": "Echo Daily Report",
+  "name_zh": "回声日报示例",
+  "description": "External command plugin example: receives today's tasks as JSON and returns a daily report.",
+  "description_zh": "外部命令插件示例：从 stdin 读取今日待办 JSON，向 stdout 输出日报。",
+  "version": "1.0.0",
+  "author": "you",
+  "icon": "🧩",
+  "runtime": { "type": "command", "program": "python3", "args": ["run.py"], "timeout_secs": 30 },
+  "trigger": { "type": "daily", "time": "18:30" },
+  "permissions": ["tasks.read"],
+  "settings": [
+    { "key": "title", "label": "Report title", "label_zh": "日报标题", "kind": "text", "default": "My Daily Report" }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "daily-task-summary",
+  "name": "Daily Task Summary",
+  "name_zh": "每日任务总结",
+  "description": "Summarizes today's completed tasks with AI into a natural, insightful text report every day at 17:30, with a toast and an optional dialog.",
+  "description_zh": "每天 17:30 由 AI 根据今日任务完成情况撰写自然、有重点的文字总结，并弹提示与总结弹框；时间可调整。",
+  "version": "1.0.0",
+  "author": "Tock",
+  "icon": "📊",
+  "runtime": {
+    "type": "builtin",
+    "name": "daily_task_summary"
+  },
+  "trigger": {
+    "type": "daily",
+    "time": "17:30"
+  },
+  "permissions": [
+    "ai.summarize",
+    "tasks.read",
+    "ui.toast",
+    "ui.dialog"
+  ],
+  "settings": [
+    {
+      "key": "daily_time",
+      "label": "Daily time",
+      "label_zh": "每日运行时间",
+      "description": "24-hour HH:MM. Defaults to 17:30 (5:30 PM); use 05:30 for 5:30 AM.",
+      "description_zh": "24 小时制 HH:MM。默认 17:30（下午 5 点 30）；需要早上 5 点 30 请填 05:30。",
+      "kind": "time",
+      "default": "17:30",
+      "placeholder": "17:30"
+    },
+    {
+      "key": "show_dialog",
+      "label": "Show a dialog with the summary",
+      "label_zh": "完成后弹框展示总结",
+      "kind": "choice",
+      "default": "yes",
+      "options": [
+        {
+          "value": "yes",
+          "label": "Yes",
+          "label_zh": "是"
+        },
+        {
+          "value": "no",
+          "label": "No",
+          "label_zh": "否"
+        }
+      ]
+    }
+  ]
+}

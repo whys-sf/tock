@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "id": "plugin-template",
+  "name": "Plugin Template",
+  "name_zh": "插件模板",
+  "description": "A working command plugin template: reads today's tasks, writes a report and uses the toast and storage host APIs.",
+  "description_zh": "可运行的命令插件模板：读取今日待办，生成日报，并演示界面提示与插件存储接口。",
+  "version": "1.0.0",
+  "author": "you",
+  "icon": "🧩",
+  "runtime": {
+    "type": "command",
+    "program": "python3",
+    "args": ["main.py"],
+    "timeout_secs": 30
+  },
+  "trigger": { "type": "daily", "time": "18:30" },
+  "permissions": ["tasks.read", "ui.toast", "ui.dialog", "storage"],
+  "settings": [
+    {
+      "key": "title",
+      "label": "Report title",
+      "label_zh": "日报标题",
+      "description": "Used as the report heading and the toast text",
+      "description_zh": "作为日报标题和提示文字",
+      "kind": "text",
+      "default": "My Daily Report",
+      "placeholder": "My Daily Report"
+    },
+    {
+      "key": "notify_dialog",
+      "label": "Show a dialog with the report",
+      "label_zh": "完成后弹框展示日报",
+      "kind": "choice",
+      "default": "no",
+      "options": [
+        { "value": "yes", "label": "Yes", "label_zh": "是" },
+        { "value": "no", "label": "No", "label_zh": "否" }
+      ]
+    }
+  ]
+}

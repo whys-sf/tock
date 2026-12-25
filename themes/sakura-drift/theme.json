@@ -1,0 +1,32 @@
+{
+  "id": "sakura-drift",
+  "name": "樱雪",
+  "name_en": "Sakura Drift",
+  "description": "柔和日光或月夜下，樱花花瓣轻轻飘落。",
+  "description_en": "Soft petals drifting under a gentle sun or moonlit night.",
+  "scene": "sakura",
+  "density": 0.9,
+  "speed": 0.8,
+  "light": {
+    "background": "#FDF1F5",
+    "surface": "#FFF9FB",
+    "foreground": "#34222B",
+    "muted": "#F7DFE8",
+    "accent": "#A8446E",
+    "accent_fill": "#A8446E",
+    "danger": "#B63A56",
+    "warning": "#8B6514",
+    "success": "#2F7E62"
+  },
+  "dark": {
+    "background": "#1B1218",
+    "surface": "#261922",
+    "foreground": "#FBEEF3",
+    "muted": "#35222E",
+    "accent": "#F3A7C2",
+    "accent_fill": "#A8446E",
+    "danger": "#F07E95",
+    "warning": "#E8C77A",
+    "success": "#7CCDA8"
+  }
+}
