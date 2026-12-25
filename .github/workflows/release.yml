@@ -1,0 +1,148 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (defaults to v<Cargo.toml version>)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  macos:
+    name: macOS (universal)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - name: Package .app, zip and dmg
+        run: ./scripts/package-macos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: |
+            dist/Tock-*.zip
+            dist/Tock-*.dmg
+
+  windows:
+    name: Windows (x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release binary
+        run: cargo build --release --locked
+      - name: Package zip
+        shell: bash
+        run: |
+          VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          mkdir -p dist
+          cp target/release/tock.exe dist/Tock.exe
+          cd dist
+          powershell -NoProfile -Command "Compress-Archive -Path 'Tock.exe' -DestinationPath 'Tock-${VERSION}-Windows-x64.zip' -Force"
+          rm Tock.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/Tock-*-Windows-x64.zip
+
+  linux:
+    name: Linux (x64)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release binary
+        run: cargo build --release --locked
+      - name: Package tar.gz and deb
+        run: |
+          VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          STAGE="dist/Tock-${VERSION}-Linux-x64"
+          mkdir -p "$STAGE"
+          cp target/release/tock "$STAGE/tock"
+          chmod +x "$STAGE/tock"
+          cp assets/icon-256.png "$STAGE/tock.png"
+          cat > "$STAGE/tock.desktop" <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Tock
+          Comment=A calm, local-first todo app
+          Exec=tock
+          Icon=tock
+          Terminal=false
+          Categories=Office;Utility;
+          EOF
+          tar -C dist -czf "dist/Tock-${VERSION}-Linux-x64.tar.gz" "Tock-${VERSION}-Linux-x64"
+
+          PKG="dist/deb"
+          mkdir -p "$PKG/DEBIAN" "$PKG/usr/bin" "$PKG/usr/share/applications" "$PKG/usr/share/icons/hicolor/256x256/apps"
+          cp target/release/tock "$PKG/usr/bin/tock"
+          cp "$STAGE/tock.desktop" "$PKG/usr/share/applications/tock.desktop"
+          cp assets/icon-256.png "$PKG/usr/share/icons/hicolor/256x256/apps/tock.png"
+          SIZE="$(du -sk "$PKG/usr" | cut -f1)"
+          cat > "$PKG/DEBIAN/control" <<EOF
+          Package: tock
+          Version: ${VERSION}
+          Section: utils
+          Priority: optional
+          Architecture: amd64
+          Installed-Size: ${SIZE}
+          Maintainer: whys-sf <https://github.com/whys-sf/tock>
+          Description: A calm, local-first todo app built with Rust and CPUI.
+          EOF
+          dpkg-deb --build --root-owner-group "$PKG" "dist/tock_${VERSION}_amd64.deb"
+          rm -rf "$STAGE" "$PKG"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            dist/Tock-*-Linux-x64.tar.gz
+            dist/tock_*_amd64.deb
+
+  release:
+    name: Publish release
+    needs: [macos, windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          cd release-assets
+          ls -la
+          sha256sum * > SHA256SUMS.txt
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          INPUT_TAG="${{ github.event.inputs.tag }}"
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v$VERSION"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* --title "Tock $TAG" --generate-notes
+          fi
