@@ -61,6 +61,16 @@ Tock 是一个桌面待办应用：所有任务按项目分组，每个项目有
 
 （Windows 与 Linux 上以 `Ctrl` 代替 `⌘`。）
 
+## 下载安装
+
+从 [Releases](https://github.com/whys-sf/tock/releases) 下载对应平台的安装包：
+
+| 平台 | 文件 | 使用方式 |
+| --- | --- | --- |
+| macOS（Apple Silicon / Intel） | `Tock-*-macOS-universal.dmg` 或 `.zip` | 打开 dmg，把 Tock 拖进「应用程序」 |
+| Windows（x64） | `Tock-*-Windows-x64.zip` | 解压后运行 `Tock.exe` |
+| Linux（x64） | `tock_*_amd64.deb` 或 `Tock-*-Linux-x64.tar.gz` | `sudo dpkg -i tock_*.deb`，或解压后运行 `tock` |
+
 ## 快速开始
 
 需要 Rust 1.89 或更新版本。
