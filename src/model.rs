@@ -117,6 +117,21 @@ pub fn parse_date(text: &str) -> Option<Date> {
     Date::new(year, month, day)
 }
 
+/// One progress note written on a task.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FollowUp {
+    /// Unix seconds when the note was written.
+    #[serde(default)]
+    pub at: i64,
+    /// The local day the note was written on.
+    #[serde(default, with = "date_opt")]
+    pub day: Option<Date>,
+    /// Local time of day in minutes after midnight.
+    #[serde(default)]
+    pub minute: u16,
+    pub text: String,
+}
+
 /// One thing to do.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Task {
@@ -152,6 +167,9 @@ pub struct Task {
     /// Planned length of the scheduled block in minutes.
     #[serde(default = "default_duration")]
     pub duration_min: u16,
+    /// Progress notes submitted over time, oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub follow_ups: Vec<FollowUp>,
 }
 
 impl Task {
@@ -324,6 +342,7 @@ impl Store {
             },
             scheduled_min: None,
             duration_min: default_duration(),
+            follow_ups: Vec::new(),
         };
         let mut tasks = vec![
             task(
@@ -561,9 +580,36 @@ impl Store {
                 stage: Stage::Todo,
                 scheduled_min: None,
                 duration_min: default_duration(),
+                follow_ups: Vec::new(),
             },
         );
         id
+    }
+
+    /// Appends a progress note to task `id`. Returns false when the text is empty or the task
+    /// is gone.
+    pub fn add_follow_up(
+        &mut self,
+        id: u64,
+        text: &str,
+        today: Date,
+        minute: u16,
+        now: i64,
+    ) -> bool {
+        let text = text.trim();
+        if text.is_empty() {
+            return false;
+        }
+        let Some(task) = self.tasks.iter_mut().find(|task| task.id == id) else {
+            return false;
+        };
+        task.follow_ups.push(FollowUp {
+            at: now,
+            day: Some(today),
+            minute: minute.min(24 * 60 - 1),
+            text: text.to_string(),
+        });
+        true
     }
 
     /// Marks a task done or open, stamping the completion time and day.
@@ -852,7 +898,11 @@ pub fn search_groups(tasks: &[Task], projects: &[Project], query: &str) -> Vec<G
         let hit = task.title.to_lowercase().contains(&needle)
             || task.notes.to_lowercase().contains(&needle)
             || name.to_lowercase().contains(&needle)
-            || description.to_lowercase().contains(&needle);
+            || description.to_lowercase().contains(&needle)
+            || task
+                .follow_ups
+                .iter()
+                .any(|follow_up| follow_up.text.to_lowercase().contains(&needle));
         if hit {
             if task.done {
                 done.push(index);
@@ -1093,6 +1143,37 @@ mod tests {
         assert!(!task.done);
         assert_eq!(task.completed_on, None);
         assert_eq!(task.completed_at, 0);
+    }
+
+    #[test]
+    fn follow_ups_append_search_and_roundtrip() {
+        let mut store = store();
+        let id = store.tasks[1].id;
+        assert!(!store.add_follow_up(id, "   ", day(23), 600, 1_000));
+        assert!(store.add_follow_up(id, "  First call  ", day(23), 600, 1_000));
+        assert!(store.add_follow_up(id, "Second note", day(24), 905, 2_000));
+        let task = store.tasks.iter().find(|task| task.id == id).unwrap();
+        assert_eq!(task.follow_ups.len(), 2);
+        assert_eq!(task.follow_ups[0].text, "First call");
+        assert_eq!(task.follow_ups[0].day, Some(day(23)));
+        assert_eq!(task.follow_ups[0].minute, 600);
+        assert_eq!(task.follow_ups[0].at, 1_000);
+        assert_eq!(task.follow_ups[1].text, "Second note");
+        assert_eq!(task.follow_ups[1].minute, 905);
+
+        let json = serde_json::to_string(&store).unwrap();
+        let back: Store = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.tasks, store.tasks);
+
+        let found: usize = search_groups(&store.tasks, &store.projects, "second note")
+            .iter()
+            .map(|group| group.tasks.len())
+            .sum();
+        assert_eq!(found, 1);
+        // Tasks written before follow-ups existed load with an empty list.
+        let legacy: Task =
+            serde_json::from_str(r#"{"id":7,"title":"Legacy","project":1}"#).unwrap();
+        assert!(legacy.follow_ups.is_empty());
     }
 
     #[test]

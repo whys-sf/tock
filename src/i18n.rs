@@ -61,6 +61,11 @@ pub struct Strings {
     pub title_required: &'static str,
     pub field_notes: &'static str,
     pub notes_placeholder: &'static str,
+    pub field_follow_ups: &'static str,
+    pub follow_up_placeholder: &'static str,
+    pub follow_up_submit: &'static str,
+    pub follow_up_today: &'static str,
+    pub follow_up_yesterday: &'static str,
     pub field_project: &'static str,
     pub field_due: &'static str,
     pub due_placeholder: &'static str,
@@ -373,6 +378,11 @@ static ZH: Strings = Strings {
     title_required: "请输入任务标题。",
     field_notes: "备注",
     notes_placeholder: "补充细节、链接或步骤…",
+    field_follow_ups: "跟进记录",
+    follow_up_placeholder: "记录今天的进展…",
+    follow_up_submit: "提交跟进",
+    follow_up_today: "今天",
+    follow_up_yesterday: "昨天",
     field_project: "项目",
     field_due: "截止日期",
     due_placeholder: "不设截止日期",
@@ -699,6 +709,11 @@ static EN: Strings = Strings {
     title_required: "Enter a title.",
     field_notes: "Notes",
     notes_placeholder: "Add details, links, or steps…",
+    field_follow_ups: "Follow-ups",
+    follow_up_placeholder: "Log today's progress…",
+    follow_up_submit: "Add follow-up",
+    follow_up_today: "Today",
+    follow_up_yesterday: "Yesterday",
     field_project: "Project",
     field_due: "Due date",
     due_placeholder: "No due date",
@@ -1169,6 +1184,17 @@ pub fn date_heading(lang: Lang, date: Date, today: Date) -> String {
     }
 }
 
+/// The day and time label of a follow-up note, such as `今天 14:30` or `12月24日 09:15`.
+pub fn follow_up_time(lang: Lang, day: Date, minute: u16, today: Date) -> String {
+    let s = strings(lang);
+    let time = format!("{:02}:{:02}", minute / 60, minute % 60);
+    match today.days_until(day) {
+        0 => format!("{} {time}", s.follow_up_today),
+        -1 => format!("{} {time}", s.follow_up_yesterday),
+        _ => format!("{} {time}", date_short(lang, day, today)),
+    }
+}
+
 /// The wording of a due-date chip.
 pub fn due_chip(lang: Lang, due: Date, today: Date) -> String {
     let s = strings(lang);
@@ -1530,6 +1556,27 @@ mod tests {
         assert_eq!(due_chip(Lang::Zh, today.add_days(4), today), "12月27日");
         assert_eq!(due_chip(Lang::En, today.add_days(4), today), "Dec 27");
         assert_eq!(due_chip(Lang::En, today.add_days(-1), today), "1d overdue");
+    }
+
+    #[test]
+    fn follow_up_stamps_read_naturally() {
+        let today = Date::new(2026, 12, 23).unwrap();
+        assert_eq!(
+            follow_up_time(Lang::Zh, today, 14 * 60 + 30, today),
+            "今天 14:30"
+        );
+        assert_eq!(
+            follow_up_time(Lang::En, today.add_days(-1), 9 * 60 + 5, today),
+            "Yesterday 09:05"
+        );
+        assert_eq!(
+            follow_up_time(Lang::Zh, today.add_days(-5), 8 * 60, today),
+            "12月18日 08:00"
+        );
+        assert_eq!(
+            follow_up_time(Lang::En, today.add_days(-5), 8 * 60, today),
+            "Dec 18 08:00"
+        );
     }
 
     #[test]

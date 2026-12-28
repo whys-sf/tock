@@ -143,6 +143,8 @@ struct TaskDraft {
     stage: Stage,
     scheduled: Option<Time>,
     duration_min: u16,
+    /// What is typed in the sheet's follow-up box, not saved with the task.
+    follow_up_draft: String,
     tried: bool,
 }
 
@@ -869,6 +871,7 @@ impl Tock {
             stage: Stage::Todo,
             scheduled: None,
             duration_min: 45,
+            follow_up_draft: String::new(),
             tried: false,
         });
         ui.open_dialog("task");
@@ -916,6 +919,7 @@ impl Tock {
             stage: task.effective_stage(),
             scheduled: task.scheduled_min.and_then(minutes_to_time),
             duration_min: task.duration_min.max(5),
+            follow_up_draft: String::new(),
             tried: false,
         });
         ui.open_dialog("task");
@@ -954,6 +958,7 @@ impl Tock {
             stage: Stage::Todo,
             scheduled: None,
             duration_min: 45,
+            follow_up_draft: String::new(),
             tried: false,
         });
         self.draft.clear();
@@ -3748,6 +3753,17 @@ impl Tock {
                             }
                         }
                         ui.spacer();
+                        if !task.follow_ups.is_empty() {
+                            ui.row().items_center().gap(3.0).children(|ui| {
+                                ui.icon(IconName::MessageSquare)
+                                    .size(11.0)
+                                    .text_color(t.muted_foreground);
+                                ui.text(task.follow_ups.len().to_string())
+                                    .text_size(10.5)
+                                    .muted()
+                                    .tabular_nums(true);
+                            });
+                        }
                         ui.text(format!("#{:02}", id))
                             .text_size(10.0)
                             .muted()
@@ -5129,6 +5145,7 @@ impl Tock {
         let done = task.done;
         let title = task.title.clone();
         let notes = note_preview(&task.notes);
+        let follow_up_count = task.follow_ups.len();
         let project = task.project;
         let priority = task.priority;
         let due = task.due;
@@ -5359,7 +5376,7 @@ impl Tock {
                     });
 
                     let show_project = searching || !matches!(view, View::Project(_));
-                    if show_project || !notes.is_empty() {
+                    if show_project || !notes.is_empty() || follow_up_count > 0 {
                         ui.row().w_fill().items_center().gap(6.0).children(|ui| {
                             if show_project {
                                 ui.row().items_center().gap(4.0).children(|ui| {
@@ -5379,6 +5396,17 @@ impl Tock {
                                     .muted()
                                     .w_fill()
                                     .line_clamp(1);
+                            }
+                            if follow_up_count > 0 {
+                                ui.row().items_center().gap(3.0).children(|ui| {
+                                    ui.icon(IconName::MessageSquare)
+                                        .size(12.0)
+                                        .text_color(t.muted_foreground);
+                                    ui.text(follow_up_count.to_string())
+                                        .text_size(11.5)
+                                        .muted()
+                                        .tabular_nums(true);
+                                });
                             }
                         });
                     }
@@ -5629,147 +5657,206 @@ impl Tock {
         let today = self.today;
         let is_new = draft.id.is_none();
         let projects = self.project_snapshot();
+        let follow_ups: Vec<model::FollowUp> = draft
+            .id
+            .and_then(|id| self.store.tasks.iter().find(|task| task.id == id))
+            .map(|task| task.follow_ups.clone())
+            .unwrap_or_default();
         let mut action: Option<SheetAction> = None;
+        let mut submit_follow_up = false;
 
         ui.sheet("task")
             .title(if is_new { s.editor_new } else { s.editor_edit })
             .description(s.editor_desc)
             .size(480.0)
             .children(|ui| {
-                ui.column().w_fill().gap(14.0).children(|ui| {
-                    let error =
-                        (draft.tried && draft.title.trim().is_empty()).then_some(s.title_required);
-                    ui.field(s.field_title)
-                        .required()
-                        .when_some(error, |field, message| field.error(message))
-                        .children(|ui| {
-                            ui.text_input(&mut draft.title)
-                                .placeholder(s.title_placeholder)
-                                .autofocus()
+                ui.scroll().fill().children(|ui| {
+                    ui.column().w_fill().gap(14.0).children(|ui| {
+                        let error = (draft.tried && draft.title.trim().is_empty())
+                            .then_some(s.title_required);
+                        ui.field(s.field_title)
+                            .required()
+                            .when_some(error, |field, message| field.error(message))
+                            .children(|ui| {
+                                ui.text_input(&mut draft.title)
+                                    .placeholder(s.title_placeholder)
+                                    .autofocus()
+                                    .w_fill()
+                                    .response()
+                            });
+
+                        ui.field(s.field_notes).children(|ui| {
+                            ui.textarea(&mut draft.notes)
+                                .placeholder(s.notes_placeholder)
+                                .aria_label(s.field_notes)
+                                .multiline(3)
+                                .max_rows(8)
                                 .w_fill()
                                 .response()
                         });
 
-                    ui.field(s.field_notes).children(|ui| {
-                        ui.textarea(&mut draft.notes)
-                            .placeholder(s.notes_placeholder)
-                            .aria_label(s.field_notes)
-                            .multiline(3)
-                            .max_rows(8)
-                            .w_fill()
-                            .response()
-                    });
-
-                    ui.column().w_fill().gap(6.0).children(|ui| {
-                        block_label(ui, s.field_project);
-                        ui.row().w_fill().items_center().gap(6.0).children(|ui| {
-                            ui.select(&mut draft.project, &projects)
-                                .aria_label(s.field_project)
-                                .w_fill()
-                                .response();
-                            let add = ui
-                                .button("")
-                                .icon(IconName::Plus)
-                                .icon_only()
-                                .outline()
-                                .aria_label(s.project_new)
-                                .tooltip(s.project_new)
-                                .response();
-                            if add.clicked() {
-                                self.open_new_project(ui, ProjectMode::TaskSheet);
-                            }
-                        });
-                    });
-
-                    ui.column().w_fill().gap(8.0).children(|ui| {
-                        block_label(ui, s.field_due);
-                        ui.date_picker(&mut draft.due)
-                            .placeholder(s.due_placeholder)
-                            .aria_label(s.field_due)
-                            .response();
-                        ui.flow().w_fill().gap(6.0).children(|ui| {
-                            let monday = next_monday(today);
-                            let quick = [
-                                (s.quick_date_today, Some(today)),
-                                (s.quick_date_tomorrow, Some(today.add_days(1))),
-                                (s.quick_date_next_week, Some(monday)),
-                            ];
-                            for (label, date) in quick {
-                                let active = draft.due == date;
-                                let button = ui.button(label).small();
-                                let button = if active {
-                                    button.primary()
-                                } else {
-                                    button.outline()
-                                };
-                                if button.clicked() {
-                                    draft.due = date;
-                                }
-                            }
-                            if ui
-                                .button(s.quick_date_clear)
-                                .small()
-                                .ghost()
-                                .disabled(draft.due.is_none())
-                                .clicked()
-                            {
-                                draft.due = None;
-                            }
-                        });
-                    });
-
-                    ui.column().w_fill().gap(8.0).children(|ui| {
-                        block_label(ui, s.field_priority);
-                        ui.segmented(&mut draft.priority)
-                            .small()
-                            .w_fill()
-                            .aria_label(s.field_priority)
-                            .children(|group| {
-                                for value in Priority::ALL {
-                                    group.item(value, i18n::priority_name(lang, value));
+                        ui.column().w_fill().gap(6.0).children(|ui| {
+                            block_label(ui, s.field_project);
+                            ui.row().w_fill().items_center().gap(6.0).children(|ui| {
+                                ui.select(&mut draft.project, &projects)
+                                    .aria_label(s.field_project)
+                                    .w_fill()
+                                    .response();
+                                let add = ui
+                                    .button("")
+                                    .icon(IconName::Plus)
+                                    .icon_only()
+                                    .outline()
+                                    .aria_label(s.project_new)
+                                    .tooltip(s.project_new)
+                                    .response();
+                                if add.clicked() {
+                                    self.open_new_project(ui, ProjectMode::TaskSheet);
                                 }
                             });
-                    });
-
-                    ui.column().w_fill().gap(8.0).children(|ui| {
-                        block_label(ui, s.field_status);
-                        ui.segmented(&mut draft.stage)
-                            .small()
-                            .w_fill()
-                            .aria_label(s.field_status)
-                            .children(|group| {
-                                for value in Stage::ALL {
-                                    group.item(value, i18n::stage_name(lang, value));
-                                }
-                            });
-                    });
-
-                    ui.row().w_fill().items_end().gap(12.0).children(|ui| {
-                        ui.column().gap(8.0).children(|ui| {
-                            block_label(ui, s.field_time);
-                            ui.time_input(&mut draft.scheduled).step(15).w(116.0);
                         });
+
                         ui.column().w_fill().gap(8.0).children(|ui| {
-                            block_label(ui, s.field_duration);
-                            ui.segmented(&mut draft.duration_min)
+                            block_label(ui, s.field_due);
+                            ui.date_picker(&mut draft.due)
+                                .placeholder(s.due_placeholder)
+                                .aria_label(s.field_due)
+                                .response();
+                            ui.flow().w_fill().gap(6.0).children(|ui| {
+                                let monday = next_monday(today);
+                                let quick = [
+                                    (s.quick_date_today, Some(today)),
+                                    (s.quick_date_tomorrow, Some(today.add_days(1))),
+                                    (s.quick_date_next_week, Some(monday)),
+                                ];
+                                for (label, date) in quick {
+                                    let active = draft.due == date;
+                                    let button = ui.button(label).small();
+                                    let button = if active {
+                                        button.primary()
+                                    } else {
+                                        button.outline()
+                                    };
+                                    if button.clicked() {
+                                        draft.due = date;
+                                    }
+                                }
+                                if ui
+                                    .button(s.quick_date_clear)
+                                    .small()
+                                    .ghost()
+                                    .disabled(draft.due.is_none())
+                                    .clicked()
+                                {
+                                    draft.due = None;
+                                }
+                            });
+                        });
+
+                        ui.column().w_fill().gap(8.0).children(|ui| {
+                            block_label(ui, s.field_priority);
+                            ui.segmented(&mut draft.priority)
                                 .small()
                                 .w_fill()
-                                .aria_label(s.field_duration)
+                                .aria_label(s.field_priority)
                                 .children(|group| {
-                                    for (value, label) in [
-                                        (30_u16, s.duration_30),
-                                        (45, s.duration_45),
-                                        (60, s.duration_60),
-                                        (90, s.duration_90),
-                                    ] {
-                                        group.item(value, label);
+                                    for value in Priority::ALL {
+                                        group.item(value, i18n::priority_name(lang, value));
                                     }
                                 });
                         });
+
+                        ui.column().w_fill().gap(8.0).children(|ui| {
+                            block_label(ui, s.field_status);
+                            ui.segmented(&mut draft.stage)
+                                .small()
+                                .w_fill()
+                                .aria_label(s.field_status)
+                                .children(|group| {
+                                    for value in Stage::ALL {
+                                        group.item(value, i18n::stage_name(lang, value));
+                                    }
+                                });
+                        });
+
+                        ui.row().w_fill().items_end().gap(12.0).children(|ui| {
+                            ui.column().gap(8.0).children(|ui| {
+                                block_label(ui, s.field_time);
+                                ui.time_input(&mut draft.scheduled).step(15).w(116.0);
+                            });
+                            ui.column().w_fill().gap(8.0).children(|ui| {
+                                block_label(ui, s.field_duration);
+                                ui.segmented(&mut draft.duration_min)
+                                    .small()
+                                    .w_fill()
+                                    .aria_label(s.field_duration)
+                                    .children(|group| {
+                                        for (value, label) in [
+                                            (30_u16, s.duration_30),
+                                            (45, s.duration_45),
+                                            (60, s.duration_60),
+                                            (90, s.duration_90),
+                                        ] {
+                                            group.item(value, label);
+                                        }
+                                    });
+                            });
+                        });
+
+                        if !is_new {
+                            let t = ui.theme();
+                            let dark = t.is_dark();
+                            ui.column().w_fill().gap(8.0).children(|ui| {
+                                block_label(ui, s.field_follow_ups);
+                                ui.textarea(&mut draft.follow_up_draft)
+                                    .placeholder(s.follow_up_placeholder)
+                                    .aria_label(s.follow_up_placeholder)
+                                    .multiline(2)
+                                    .max_rows(6)
+                                    .w_fill()
+                                    .response();
+                                ui.row().w_fill().justify_end().children(|ui| {
+                                    if ui
+                                        .button(s.follow_up_submit)
+                                        .icon(IconName::Send)
+                                        .small()
+                                        .primary()
+                                        .disabled(draft.follow_up_draft.trim().is_empty())
+                                        .clicked()
+                                    {
+                                        submit_follow_up = true;
+                                    }
+                                });
+                                for follow_up in follow_ups.iter().rev() {
+                                    let day = follow_up.day.unwrap_or(today);
+                                    let stamp =
+                                        i18n::follow_up_time(lang, day, follow_up.minute, today);
+                                    ui.container(
+                                        Style::column()
+                                            .w_fill()
+                                            .gap(4.0)
+                                            .p(10.0)
+                                            .rounded(theme::radius(&t, 10.0).min(12.0))
+                                            .bg(t.muted.alpha(if dark { 0.35 } else { 0.55 }))
+                                            .border(
+                                                theme::border_width(&t, 1.0),
+                                                t.border.alpha(0.7),
+                                            ),
+                                    )
+                                    .children(|ui| {
+                                        ui.row().w_fill().items_center().gap(6.0).children(|ui| {
+                                            ui.icon(IconName::MessageSquare)
+                                                .size(12.0)
+                                                .text_color(t.muted_foreground);
+                                            ui.text(stamp).text_size(11.5).font_medium().muted();
+                                        });
+                                        ui.text(&follow_up.text).text_size(13.0).w_fill();
+                                    });
+                                }
+                            });
+                        }
                     });
                 });
-
-                ui.spacer();
 
                 ui.row().w_fill().items_center().gap(8.0).children(|ui| {
                     if !is_new && ui.button(s.delete).icon(IconName::Trash).danger().clicked() {
@@ -5785,6 +5872,21 @@ impl Tock {
                     }
                 });
             });
+
+        if submit_follow_up {
+            if let Some(id) = draft.id {
+                let text = draft.follow_up_draft.trim().to_string();
+                if !text.is_empty()
+                    && self
+                        .store
+                        .add_follow_up(id, &text, today, local_minute_now(), unix_now())
+                {
+                    draft.follow_up_draft.clear();
+                    self.persist();
+                    ui.request_repaint();
+                }
+            }
+        }
 
         match action {
             Some(SheetAction::Cancel) => {

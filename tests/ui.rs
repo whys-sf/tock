@@ -2596,6 +2596,63 @@ fn board_top_bar_switches_back_to_the_task_list() {
 }
 
 #[test]
+fn follow_ups_can_be_submitted_from_the_task_sheet() {
+    let mut h = app();
+    let at = h.get(Role::Label, "预约年度体检").center();
+    h.click_at(at);
+    h.settle();
+    assert!(h.find(Role::Dialog, "Task details").is_some());
+
+    // The follow-up section sits below the fields; scroll the sheet down to it.
+    let sheet = h.get(Role::Dialog, "Task details").center();
+    h.scroll_at(sheet, 0.0, 700.0);
+    h.settle();
+    h.click(Role::MultilineTextInput, "Log today's progress…");
+    h.type_text("Called the clinic, booked for Friday.");
+    h.settle();
+    h.click(Role::Button, "Add follow-up");
+    h.settle();
+
+    let task = task_titled(&h, "预约年度体检");
+    assert_eq!(task.follow_ups.len(), 1);
+    assert_eq!(
+        task.follow_ups[0].text,
+        "Called the clinic, booked for Friday."
+    );
+    assert_eq!(task.follow_ups[0].day, Some(Date::today()));
+    assert!(h.find(Role::Dialog, "Task details").is_some());
+    assert_eq!(
+        h.get(Role::MultilineTextInput, "Log today's progress…")
+            .node
+            .value(),
+        Some("")
+    );
+
+    // A second note appends after the first and the list shows both, newest first.
+    h.scroll_at(sheet, 0.0, 700.0);
+    h.settle();
+    h.click(Role::MultilineTextInput, "Log today's progress…");
+    h.type_text("Fasting starts at midnight.");
+    h.settle();
+    h.click(Role::Button, "Add follow-up");
+    h.settle();
+    let task = task_titled(&h, "预约年度体检");
+    assert_eq!(task.follow_ups.len(), 2);
+    assert_eq!(task.follow_ups[1].text, "Fasting starts at midnight.");
+    assert!(
+        h.find(Role::Label, "Called the clinic, booked for Friday.")
+            .is_some()
+    );
+    assert!(h.find(Role::Label, "Fasting starts at midnight.").is_some());
+
+    // Leaving the sheet keeps the notes; the row shows the count.
+    h.key(Key::Escape);
+    h.settle();
+    assert_eq!(task_titled(&h, "预约年度体检").follow_ups.len(), 2);
+    assert!(h.find(Role::Dialog, "Task details").is_none());
+}
+
+#[test]
 fn setting_time_and_stage_in_the_task_sheet_reaches_the_store() {
     use tock::model::Stage;
     let mut h = app();

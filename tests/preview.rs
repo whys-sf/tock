@@ -263,6 +263,38 @@ fn preview_interactions() {
 
 #[test]
 #[ignore]
+fn preview_follow_ups() {
+    let mut store = seeded(Lang::Zh, false);
+    let id = store.tasks[2].id;
+    let today = Date::today();
+    store.add_follow_up(
+        id,
+        "打通了体检中心电话，周五上午 9 点有号。",
+        today.add_days(-2),
+        10 * 60 + 15,
+        unix_now() - 2 * 86_400,
+    );
+    store.add_follow_up(
+        id,
+        "已预约周五 9:00，记得前一天晚上 10 点后禁食。",
+        today.add_days(-1),
+        16 * 60 + 40,
+        unix_now() - 86_400,
+    );
+    store.add_follow_up(id, "确认了地址和停车位。", today, 9 * 60 + 5, unix_now());
+    let mut h = harness(store, Lang::Zh, false);
+    let at = h.get(Role::Label, "预约年度体检").center();
+    h.click_at(at);
+    h.settle();
+    save(&h, "p-follow-ups-top");
+    let sheet = h.get(Role::Dialog, "任务详情").center();
+    h.scroll_at(sheet, 0.0, 700.0);
+    h.settle();
+    save(&h, "p-follow-ups-list");
+}
+
+#[test]
+#[ignore]
 fn preview_context_menu() {
     let mut h = harness(seeded(Lang::Zh, false), Lang::Zh, false);
     let label = h.get(Role::Label, "给团队发周报").center();
