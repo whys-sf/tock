@@ -1,6 +1,6 @@
 [package]
 name = "tock"
-version = "0.3.34"
+version = "0.3.35"
 edition = "2024"
 rust-version = "1.89"
 description = "A calm, local-first todo app rendered on the CPU with CPUI"
