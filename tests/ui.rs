@@ -1165,9 +1165,6 @@ fn the_sheet_edits_notes_and_completion() {
     h.click(Role::MultilineTextInput, "Notes");
     h.key(Key::End);
     h.type_text(" Bring the form.");
-    let sheet = h.get(Role::Dialog, "Task details").center();
-    h.scroll_at(sheet, 0.0, 900.0);
-    h.settle();
     h.click(Role::RadioButton, "Done");
     h.settle();
     h.click(Role::Button, "Save");
@@ -2606,8 +2603,8 @@ fn follow_ups_can_be_submitted_from_the_task_sheet() {
     h.settle();
     assert!(h.find(Role::Dialog, "Task details").is_some());
 
-    // The follow-up section sits near the top of the sheet, so no scrolling is needed.
-    h.click(Role::MultilineTextInput, "Log today's progress…");
+    // The composer sits under the details and stays in view without scrolling.
+    h.click(Role::TextInput, "Log today's progress…");
     h.type_text("Called the clinic, booked for Friday.");
     h.settle();
     h.click(Role::Button, "Add follow-up");
@@ -2622,14 +2619,12 @@ fn follow_ups_can_be_submitted_from_the_task_sheet() {
     assert_eq!(task.follow_ups[0].day, Some(Date::today()));
     assert!(h.find(Role::Dialog, "Task details").is_some());
     assert_eq!(
-        h.get(Role::MultilineTextInput, "Log today's progress…")
-            .node
-            .value(),
+        h.get(Role::TextInput, "Log today's progress…").node.value(),
         Some("")
     );
 
     // A second note appends after the first and the list shows both, newest first.
-    h.click(Role::MultilineTextInput, "Log today's progress…");
+    h.click(Role::TextInput, "Log today's progress…");
     h.type_text("Fasting starts at midnight.");
     h.settle();
     h.click(Role::Button, "Add follow-up");
@@ -2651,17 +2646,39 @@ fn follow_ups_can_be_submitted_from_the_task_sheet() {
 }
 
 #[test]
+fn long_follow_ups_wrap_over_multiple_lines() {
+    let mut h = app();
+    let at = h.get(Role::Label, "预约年度体检").center();
+    h.click_at(at);
+    h.settle();
+    let text = "Visited the association today. They want one video a month starting in 2027 for 500 a month, and asked for fresher topics such as illegal gas lines and pipeline safety.";
+    h.click(Role::TextInput, "Log today's progress…");
+    h.type_text(text);
+    h.settle();
+    h.click(Role::Button, "Add follow-up");
+    h.settle();
+    let rect = h.get(Role::Label, text).rect();
+    assert!(
+        rect.h > 30.0,
+        "wrapped follow-up text should be taller than one line, got {}",
+        rect.h
+    );
+}
+
+#[test]
 fn setting_time_and_stage_in_the_task_sheet_reaches_the_store() {
     use tock::model::Stage;
     let mut h = app();
     let at = h.get(Role::Label, "预约年度体检").center();
     h.click_at(at);
     h.settle();
-    let sheet = h.get(Role::Dialog, "Task details").center();
-    h.scroll_at(sheet, 0.0, 900.0);
+    // Time and duration stay behind one disclosure until asked for.
+    assert!(h.find(Role::SpinButton, "Duration").is_none());
+    h.click(Role::Button, "Time & duration · 14:00 · 45 min");
     h.settle();
     h.click(Role::RadioButton, "In progress");
-    h.click(Role::RadioButton, "30 min");
+    h.click(Role::SpinButton, "Duration");
+    h.key(Key::Down);
     h.settle();
     h.click(Role::Button, "Save");
     h.settle();
@@ -2669,6 +2686,18 @@ fn setting_time_and_stage_in_the_task_sheet_reaches_the_store() {
     assert_eq!(task.stage, Stage::Doing);
     assert!(!task.done);
     assert_eq!(task.duration_min, 30);
+}
+
+#[test]
+fn the_schedule_section_starts_collapsed_for_a_task_without_a_time() {
+    let mut h = app();
+    let at = h.get(Role::Label, "给团队发周报").center();
+    h.click_at(at);
+    h.settle();
+    assert!(h.find(Role::SpinButton, "Duration").is_none());
+    h.click(Role::Button, "Time & duration · Not set");
+    h.settle();
+    assert!(h.find(Role::SpinButton, "Duration").is_some());
 }
 
 #[test]
