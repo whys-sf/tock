@@ -290,7 +290,7 @@ fn preview_follow_ups() {
     let sheet = h.get(Role::Dialog, "任务详情").center();
     h.scroll_at(sheet, 0.0, 700.0);
     h.settle();
-    save(&h, "p-follow-ups-list");
+    save(&h, "p-follow-ups-details");
 }
 
 #[test]

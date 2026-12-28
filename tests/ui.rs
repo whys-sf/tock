@@ -1165,6 +1165,9 @@ fn the_sheet_edits_notes_and_completion() {
     h.click(Role::MultilineTextInput, "Notes");
     h.key(Key::End);
     h.type_text(" Bring the form.");
+    let sheet = h.get(Role::Dialog, "Task details").center();
+    h.scroll_at(sheet, 0.0, 900.0);
+    h.settle();
     h.click(Role::RadioButton, "Done");
     h.settle();
     h.click(Role::Button, "Save");
@@ -2603,10 +2606,7 @@ fn follow_ups_can_be_submitted_from_the_task_sheet() {
     h.settle();
     assert!(h.find(Role::Dialog, "Task details").is_some());
 
-    // The follow-up section sits below the fields; scroll the sheet down to it.
-    let sheet = h.get(Role::Dialog, "Task details").center();
-    h.scroll_at(sheet, 0.0, 700.0);
-    h.settle();
+    // The follow-up section sits near the top of the sheet, so no scrolling is needed.
     h.click(Role::MultilineTextInput, "Log today's progress…");
     h.type_text("Called the clinic, booked for Friday.");
     h.settle();
@@ -2629,8 +2629,6 @@ fn follow_ups_can_be_submitted_from_the_task_sheet() {
     );
 
     // A second note appends after the first and the list shows both, newest first.
-    h.scroll_at(sheet, 0.0, 700.0);
-    h.settle();
     h.click(Role::MultilineTextInput, "Log today's progress…");
     h.type_text("Fasting starts at midnight.");
     h.settle();
@@ -2658,6 +2656,9 @@ fn setting_time_and_stage_in_the_task_sheet_reaches_the_store() {
     let mut h = app();
     let at = h.get(Role::Label, "预约年度体检").center();
     h.click_at(at);
+    h.settle();
+    let sheet = h.get(Role::Dialog, "Task details").center();
+    h.scroll_at(sheet, 0.0, 900.0);
     h.settle();
     h.click(Role::RadioButton, "In progress");
     h.click(Role::RadioButton, "30 min");

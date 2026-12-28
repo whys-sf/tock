@@ -117,8 +117,8 @@ TOCK_DATA_DIR=/tmp/tock-demo cargo run --release
 | 文件 | 说明 |
 | --- | --- |
 | `dist/Tock.app` | 应用本体，可直接拖进「应用程序」 |
-| `dist/Tock-0.3.35-macOS-universal.zip` | 压缩包，解压即得 `Tock.app` |
-| `dist/Tock-0.3.35-macOS-universal.dmg` | 磁盘映像，内含 `Tock.app` 与「应用程序」快捷方式 |
+| `dist/Tock-0.3.36-macOS-universal.zip` | 压缩包，解压即得 `Tock.app` |
+| `dist/Tock-0.3.36-macOS-universal.dmg` | 磁盘映像，内含 `Tock.app` 与「应用程序」快捷方式 |
 
 需要 Xcode 命令行工具，以及两个 Rust 目标：
 

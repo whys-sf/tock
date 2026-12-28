@@ -372,7 +372,7 @@ static ZH: Strings = Strings {
 
     editor_new: "新建任务",
     editor_edit: "任务详情",
-    editor_desc: "填写细节，保存后生效。",
+    editor_desc: "任务细节保存后生效，跟进记录即时保存。",
     field_title: "标题",
     title_placeholder: "要做什么？",
     title_required: "请输入任务标题。",
@@ -703,7 +703,7 @@ static EN: Strings = Strings {
 
     editor_new: "New task",
     editor_edit: "Task details",
-    editor_desc: "Fill in the details, then save.",
+    editor_desc: "Task details save with Save; follow-ups save as you add them.",
     field_title: "Title",
     title_placeholder: "What needs to be done?",
     title_required: "Enter a title.",
@@ -1184,14 +1184,13 @@ pub fn date_heading(lang: Lang, date: Date, today: Date) -> String {
     }
 }
 
-/// The day and time label of a follow-up note, such as `今天 14:30` or `12月24日 09:15`.
-pub fn follow_up_time(lang: Lang, day: Date, minute: u16, today: Date) -> String {
+/// A day label for a group of follow-up notes, such as `今天` or `12月24日`.
+pub fn follow_up_day(lang: Lang, day: Date, today: Date) -> String {
     let s = strings(lang);
-    let time = format!("{:02}:{:02}", minute / 60, minute % 60);
     match today.days_until(day) {
-        0 => format!("{} {time}", s.follow_up_today),
-        -1 => format!("{} {time}", s.follow_up_yesterday),
-        _ => format!("{} {time}", date_short(lang, day, today)),
+        0 => s.follow_up_today.into(),
+        -1 => s.follow_up_yesterday.into(),
+        _ => date_short(lang, day, today),
     }
 }
 
@@ -1559,24 +1558,18 @@ mod tests {
     }
 
     #[test]
-    fn follow_up_stamps_read_naturally() {
+    fn follow_up_days_read_naturally() {
         let today = Date::new(2026, 12, 23).unwrap();
+        assert_eq!(follow_up_day(Lang::Zh, today, today), "今天");
         assert_eq!(
-            follow_up_time(Lang::Zh, today, 14 * 60 + 30, today),
-            "今天 14:30"
+            follow_up_day(Lang::En, today.add_days(-1), today),
+            "Yesterday"
         );
         assert_eq!(
-            follow_up_time(Lang::En, today.add_days(-1), 9 * 60 + 5, today),
-            "Yesterday 09:05"
+            follow_up_day(Lang::Zh, today.add_days(-5), today),
+            "12月18日"
         );
-        assert_eq!(
-            follow_up_time(Lang::Zh, today.add_days(-5), 8 * 60, today),
-            "12月18日 08:00"
-        );
-        assert_eq!(
-            follow_up_time(Lang::En, today.add_days(-5), 8 * 60, today),
-            "Dec 18 08:00"
-        );
+        assert_eq!(follow_up_day(Lang::En, today.add_days(-5), today), "Dec 18");
     }
 
     #[test]
